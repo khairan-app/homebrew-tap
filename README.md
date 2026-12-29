@@ -32,6 +32,9 @@ since a meeting may be going on: quit it yourself before `brew upgrade`, then op
 
 ## Uninstall
 
+If you added Khairan to your AI agent, first run `khairan skill uninstall`, or the agent keeps looking
+for it. Then:
+
 ```bash
 brew uninstall --cask khairan          # the app and the command
 brew uninstall --cask --zap khairan    # its caches and preferences too

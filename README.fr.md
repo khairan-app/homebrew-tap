@@ -33,6 +33,9 @@ ouvrez-le à nouveau.
 
 ## Désinstaller
 
+Si vous avez ajouté Khairan à votre agent IA, lancez d’abord `khairan skill uninstall`, sinon l’agent
+continue de le chercher. Ensuite :
+
 ```bash
 brew uninstall --cask khairan          # l’app et la commande
 brew uninstall --cask --zap khairan    # ses caches et ses préférences aussi
