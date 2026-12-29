@@ -1,0 +1,27 @@
+# Installs and removes the cask on a Mac for each change.
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cask:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/try-cask.sh
+        env:
+          # Read-only: `brew audit` asks GitHub about the release, and anonymous calls run out.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}

@@ -1,0 +1,84 @@
+# Follows the releases of khairan-app/khairan: every day, or right after a release with
+#   gh workflow run update.yml --repo khairan-app/homebrew-tap
+# The new version is checked against the release key (scripts/update-cask.sh), tried on a Mac,
+# then committed. Only the last job may write to this repository, and it runs nothing of the app.
+name: Update
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.cask.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/update-cask.sh
+      - id: cask
+        run: |
+          git diff --quiet -- Casks/khairan.rb && exit 0
+          echo "version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/khairan.rb)" >> "$GITHUB_OUTPUT"
+      - if: steps.cask.outputs.version
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cask
+          path: Casks/khairan.rb
+          if-no-files-found: error
+
+  try:
+    needs: look
+    if: needs.look.outputs.version
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cask
+          path: Casks
+      - run: scripts/try-cask.sh
+        env:
+          # Read-only: `brew audit` asks GitHub about the release, and anonymous calls run out.
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+
+  publish:
+    needs: [look, try]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cask
+      # Through the API rather than `git push`: GitHub then signs the commit. It is refused when
+      # main has moved since the checkout.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.look.outputs.version }}
+        run: |
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg head "$GITHUB_SHA" \
+            --arg title "Khairan $VERSION" --arg cask "$(base64 -w0 khairan.rb)" '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: "main" },
+                expectedHeadOid: $head,
+                message: { headline: $title },
+                fileChanges: { additions: [{ path: "Casks/khairan.rb", contents: $cask }] } } } }' > commit.json
+          gh api graphql --input commit.json --jq .data.createCommitOnBranch.commit.url

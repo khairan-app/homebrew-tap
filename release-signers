@@ -1,0 +1,4 @@
+# The key that signs the releases of khairan-app/khairan, copied from
+# crates/khairan-core/release-signers there (allowed_signers format of ssh-keygen).
+# Fingerprint: SHA256:cVy45Aj++geRYY+SECDc0QWkd3WQQ6H+nBMPjKV9+PY
+contact@khairan.app namespaces="git,steno-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMAIevH2R7H67cal0qhf8Mq2mCukK9br0G6TkfNgHbws
