@@ -1,6 +1,6 @@
 cask "khairan" do
-  version "2.0.0"
-  sha256 "f9b7d75cb8f6a1017d4c44d4626410ca956082f10d0b762a1fc72b57012cf52e"
+  version "2.1.0"
+  sha256 "3eaa46d2db57d538b3330c14da04e9d897e43735f690f1a77a7a47f2310e75ad"
 
   url "https://github.com/khairan-app/khairan/releases/download/v#{version}/Khairan-#{version}-macos-arm64.dmg"
   name "Khairan"
